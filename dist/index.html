@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chinese Character Review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f0f4ff;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    #app {
+      max-width: 640px;
+      width: 100%;
+    }
+
+    /* Header */
+    .app-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-header h1 {
+      font-size: 1.8rem;
+      color: #4a5dc7;
+    }
+
+    /* Sections: hidden by default, shown via .active */
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    /* Setup view */
+    #setup-view {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    #setup-view label {
+      display: block;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    #review-list-input {
+      width: 100%;
+      min-height: 140px;
+      border: 2px solid #c5cde8;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-family: monospace;
+      resize: vertical;
+    }
+
+    #review-list-input:focus {
+      outline: none;
+      border-color: #4a5dc7;
+    }
+
+    #parse-error {
+      color: #d9534f;
+      font-size: 0.9rem;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+
+    #start-btn {
+      margin-top: 16px;
+      width: 100%;
+    }
+
+    /* Review view */
+    #review-view {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    .progress-bar {
+      text-align: center;
+      font-size: 1rem;
+      color: #666;
+      margin-bottom: 16px;
+    }
+
+    #pinyin-display {
+      text-align: center;
+      font-size: 1.3rem;
+      color: #e67e22;
+      min-height: 1.6em;
+      margin-bottom: 12px;
+    }
+
+    /* Canvas container */
+    .canvas-container {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      min-height: 60px;
+    }
+
+    .canvas-container canvas {
+      border: 2px dashed #c5cde8;
+      border-radius: 12px;
+      background: #fff;
+      cursor: crosshair;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 12px 24px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #4a5dc7;
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #3a4db7;
+    }
+
+    .btn-secondary {
+      background: #e8ecf8;
+      color: #4a5dc7;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #d5dbf0;
+    }
+
+    /* Result display */
+    .result-display {
+      text-align: center;
+      font-size: 1.2rem;
+      min-height: 2em;
+      padding: 8px;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+
+    .result-display.correct {
+      background: #d4edda;
+      color: #28a745;
+    }
+
+    .result-display.incorrect {
+      background: #fde8e8;
+      color: #d9534f;
+    }
+
+    /* Summary view */
+    .summary-title {
+      text-align: center;
+      font-size: 1.6rem;
+      color: #4a5dc7;
+      margin-bottom: 20px;
+    }
+
+    .summary-stats {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 24px;
+      border-radius: 16px;
+      min-width: 90px;
+    }
+
+    .stat-number {
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .stat-total {
+      background: #e8ecf8;
+    }
+
+    .stat-correct {
+      background: #d4edda;
+    }
+
+    .stat-incorrect {
+      background: #fde8e8;
+    }
+
+    /* Incorrect entries list */
+    .incorrect-list {
+      margin-bottom: 20px;
+    }
+
+    .incorrect-list h3 {
+      font-size: 1rem;
+      color: #666;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .incorrect-entry {
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      padding: 10px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .incorrect-entry .entry-text {
+      font-size: 1.2rem;
+    }
+
+    .incorrect-entry .entry-pinyin {
+      font-size: 0.9rem;
+      color: #999;
+    }
+
+    #summary-view {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    #restart-btn {
+      width: 100%;
+      margin-top: 8px;
+    }
+  </style>
+  <script type="module" crossorigin src="/assets/index-OeWKoc1X.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="app-header">
+      <h1>✏️ 汉字复习</h1>
+    </header>
+
+    <!-- Setup: paste JSON and start -->
+    <div id="setup-view" class="section active">
+      <label for="review-list-input">Paste your review list (JSON):</label>
+      <textarea id="review-list-input" placeholder='[{ "text": "你", "pinyin": "nǐ" }]'></textarea>
+      <div id="parse-error" role="alert"></div>
+      <button id="start-btn" class="btn btn-primary">Start ▶</button>
+    </div>
+
+    <!-- Review: main interaction area -->
+    <div id="review-view" class="section">
+      <div class="progress-bar">
+        Entry <span id="current-index">1</span> of <span id="total-entries">1</span>
+      </div>
+
+      <div id="pinyin-display" aria-live="polite"></div>
+
+      <div id="canvas-container" class="canvas-container"></div>
+
+      <div class="controls">
+        <button id="replay-btn" class="btn btn-secondary">🔊 Replay</button>
+        <button id="clear-btn" class="btn btn-secondary">🧹 Clear</button>
+        <button id="submit-btn" class="btn btn-primary">✅ Submit</button>
+      </div>
+
+      <!-- Result feedback -->
+      <div id="result-display" class="result-display" role="alert"></div>
+    </div>
+
+    <!-- Summary view -->
+    <div id="summary-view" class="section">
+      <h2 class="summary-title">🎉 Session Complete!</h2>
+
+      <div class="summary-stats">
+        <div class="stat-card stat-total">
+          <span class="stat-number" id="summary-total">0</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="stat-card stat-correct">
+          <span class="stat-number" id="summary-correct">0</span>
+          <span class="stat-label">Correct</span>
+        </div>
+        <div class="stat-card stat-incorrect">
+          <span class="stat-number" id="summary-incorrect">0</span>
+          <span class="stat-label">Incorrect</span>
+        </div>
+      </div>
+
+      <div id="incorrect-list" class="incorrect-list"></div>
+
+      <button id="restart-btn" class="btn btn-primary">🔄 Restart</button>
+    </div>
+  </div>
+
+</body>
+</html>
